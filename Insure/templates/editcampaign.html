@@ -1,0 +1,161 @@
+{% extends 'navadmin.html' %}
+
+{% block content1 %}
+{% endblock %}
+
+{% block content2 %}
+<style>
+    .form-wrapper {
+        background-color: #f9f9f9;
+        padding: 30px;
+        margin: 30px auto;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        max-width: 1000px;
+    }
+
+    .form-wrapper h2 {
+        color: #2a50c3;
+        margin-bottom: 20px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    label.form-label {
+        font-weight: 500;
+        color: #333;
+    }
+
+    .btn-primary {
+        background-color: #2a50c3;
+        border: none;
+        padding: 10px 20px;
+        transition: 0.3s;
+    }
+
+    .btn-primary:hover {
+        background-color: #1d3ea3;
+        transform: scale(1.02);
+    }
+
+    .btn-secondary {
+        background-color: #6c757d;
+        border: none;
+        padding: 10px 20px;
+        transition: 0.3s;
+    }
+
+    .btn-secondary:hover {
+        background-color: #565e64;
+        transform: scale(1.02);
+    }
+
+    .alert {
+        margin-bottom: 20px;
+        padding: 10px 15px;
+        border-radius: 6px;
+        font-size: 15px;
+    }
+
+    @media (max-width: 768px) {
+        .form-wrapper {
+            padding: 20px;
+        }
+
+        .form-wrapper h2 {
+            font-size: 22px;
+        }
+
+        .map-container {
+            height: 250px !important;
+        }
+
+        .btn-primary, .btn-secondary {
+            width: 100%;
+            margin-top: 10px;
+        }
+    }
+</style>
+
+<div class="form-wrapper">
+    <h2>Edit Campaign</h2>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row">
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Campaign Name</label>
+                <input type="text" name="name" class="form-control" value="{{ campaign.name }}" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Period (in days)</label>
+                <input type="number" name="period" class="form-control" value="{{ campaign.period }}" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Start Date</label>
+                <input type="date" name="startdate" class="form-control" value="{{ campaign.startdate|date:'Y-m-d' }}" required>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label class="form-label">Select Agent</label>
+                <select name="agent" class="form-control" required>
+                    <option value="" disabled>-- Select Agent --</option>
+                    {% for ag in agents %}
+                        <option value="{{ ag.id }}" {% if ag.id == campaign.agent.id %}selected{% endif %}>
+                            {{ ag.user.first_name }} {{ ag.user.last_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-12 mb-3">
+                <label class="form-label">Location</label>
+                <input type="text" id="location" name="location" class="form-control" placeholder="Enter location" value="{{ campaign.location }}" required>
+            </div>
+
+            <div class="col-md-12 mb-3">
+                <div class="map-container" style="width: 100%; height: 300px; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                    <iframe id="mapFrame" width="100%" height="100%" style="border:0"
+                            loading="lazy" allowfullscreen
+                            src="https://maps.google.com/maps?q={{ campaign.location|urlencode }}&output=embed">
+                    </iframe>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <button type="submit" class="btn btn-primary w-100">Update</button>
+            </div>
+            <div class="col-md-6 mb-2">
+                <a href="{% url 'viewcampaign' %}" class="btn btn-secondary w-100">Cancel</a>
+            </div>
+        </div>
+
+    </form>
+</div>
+
+<script>
+    const locationInput = document.getElementById('location');
+    const mapFrame = document.getElementById('mapFrame');
+
+    locationInput.addEventListener('input', () => {
+        const location = locationInput.value.trim();
+        if(location) {
+            mapFrame.src = `https://maps.google.com/maps?q=${encodeURIComponent(location)}&output=embed`;
+        } else {
+            mapFrame.src = "https://maps.google.com/maps?q=&output=embed";
+        }
+    });
+</script>
+{% endblock %}

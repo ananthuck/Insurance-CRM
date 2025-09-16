@@ -1,0 +1,179 @@
+{% extends 'navadmin.html' %}
+{% block content1 %}
+{% endblock %}
+
+{% block content2 %}
+<div class="container mt-5 mb-5">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Edit Agent</h5>
+        </div>
+        <div class="card-body">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data" id="agentForm" novalidate>
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="fname" value="{{ agent.user.first_name }}" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="lname" value="{{ agent.user.last_name }}" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" name="username" id="username" value="{{ agent.user.username }}" class="form-control" required>
+                        <small id="usernameError" class="text-danger d-none"></small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" id="email" value="{{ agent.user.email }}" class="form-control" required>
+                        <small id="emailError" class="text-danger d-none"></small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Age</label>
+                        <input type="number" name="age" value="{{ agent.age }}" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Phone Number</label>
+                        <input type="text" name="phnumber" id="phnumber" value="{{ agent.phone_number }}" class="form-control" required>
+                        <small id="phoneError" class="text-danger d-none"></small>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Profile Image</label><br>
+                        {% if agent.image %}
+                            <img src="{{ agent.image.url }}" alt="Agent Image" width="65" height="65" class="mb-2 rounded border">
+                        {% endif %}
+                        <input type="file" name="image" class="form-control">
+                    </div>
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-6 mb-2">
+                        <button type="submit" class="btn btn-success w-100">Update Agent</button>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <a href="{% url 'viewagent' %}" class="btn btn-secondary w-100">Cancel</a>
+                    </div>
+                </div>
+
+
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const emailInput = document.getElementById("email");
+    const emailError = document.getElementById("emailError");
+
+    const usernameInput = document.getElementById("username");
+    const usernameError = document.getElementById("usernameError");
+
+    const phoneInput = document.getElementById("phnumber");
+    const phoneError = document.getElementById("phoneError");
+
+    emailInput.addEventListener("input", function () {
+        const email = this.value;
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.com$/;
+
+        if (!emailRegex.test(email)) {
+            emailError.textContent = "Enter a valid .com email address";
+            emailError.classList.remove("d-none");
+            return;
+        } else {
+            emailError.classList.add("d-none");
+        }
+
+        $.ajax({
+            url: "/editcheckemail/",
+            data: { email: email, agent_id: "{{ agent.id }}" },
+            dataType: "json",
+            success: function (data) {
+                if (data.exists) {
+                    emailError.textContent = "Email already exists";
+                    emailError.classList.remove("d-none");
+                } else {
+                    emailError.classList.add("d-none");
+                }
+            }
+        });
+    });
+
+    usernameInput.addEventListener("input", function () {
+        const username = this.value;
+
+        if (username.length < 3) {
+            usernameError.textContent = "Username too short";
+            usernameError.classList.remove("d-none");
+            return;
+        }
+
+        $.ajax({
+            url: "/editcheckusername/",
+            data: { username: username, agent_id: "{{ agent.id }}" },
+            dataType: "json",
+            success: function (data) {
+                if (data.exists) {
+                    usernameError.textContent = "Username already exists";
+                    usernameError.classList.remove("d-none");
+                } else {
+                    usernameError.classList.add("d-none");
+                }
+            }
+        });
+    });
+
+    phoneInput.addEventListener("input", function () {
+        const phone = this.value;
+        const phoneRegex = /^\d{10}$/;
+
+        if (!phoneRegex.test(phone)) {
+            phoneError.textContent = "Enter a valid 10-digit phone number";
+            phoneError.classList.remove("d-none");
+            return;
+        }
+
+        $.ajax({
+            url: "/editcheckphone/",
+            data: { phone: phone, agent_id: "{{ agent.id }}" },
+            dataType: "json",
+            success: function (data) {
+                if (data.exists) {
+                    phoneError.textContent = "Phone number already exists";
+                    phoneError.classList.remove("d-none");
+                } else {
+                    phoneError.classList.add("d-none");
+                }
+            }
+        });
+    });
+
+    document.getElementById("agentForm").addEventListener("submit", function (e) {
+        if (!emailError.classList.contains("d-none") ||
+            !usernameError.classList.contains("d-none") ||
+            !phoneError.classList.contains("d-none")) {
+            e.preventDefault();  
+        }
+    });
+});
+</script>
+{% endblock %}
